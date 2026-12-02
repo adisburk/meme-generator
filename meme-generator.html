@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор мемов</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Philosopher:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --card: #131a2a;
+            --sub: #1c253b;
+            --line: #293552;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #6366f1;
+            --gold: #f59e0b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            max-width: 36rem;
+            margin: 0 auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.875rem;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        h1 { font-size: 1.125rem; font-weight: 800; }
+        .donate-btn {
+            text-decoration: none;
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.8125rem;
+            padding: 0.45rem 0.8rem;
+            border-radius: 0.625rem;
+            white-space: nowrap;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 0.875rem;
+            padding: 0.875rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .canvas-wrap {
+            background: #06080f;
+            border: 1px dashed var(--line);
+            border-radius: 0.75rem;
+            min-height: 220px;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas {
+            max-width: 100%;
+            max-height: 60vh;
+            display: block;
+        }
+        .placeholder {
+            color: var(--muted);
+            font-size: 0.875rem;
+            text-align: center;
+            padding: 2rem 1rem;
+            cursor: pointer;
+        }
+        .row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .modes {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.375rem;
+        }
+        .mode-btn {
+            background: var(--sub);
+            border: 1px solid var(--line);
+            color: var(--muted);
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .mode-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            background: var(--sub);
+            border: 1px solid var(--line);
+            color: var(--text);
+            border-radius: 0.5rem;
+            padding: 0.55rem 0.7rem;
+            font-size: 0.875rem;
+            font-family: inherit;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--accent); }
+        input[type="color"] {
+            width: 2.5rem;
+            height: 2rem;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        .btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 0.625rem;
+            padding: 0.65rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            flex: 1;
+        }
+        .btn.sec {
+            background: var(--sub);
+            border: 1px solid var(--line);
+            color: var(--text);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.625rem;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Генератор мемов</h1>
+        <a class="donate-btn" href="https://tips.yandex.ru/guest/payment/4075418" target="_blank" rel="noopener noreferrer">💛 Поддержать автора</a>
+    </header>
+
+    <div class="card">
+        <div class="canvas-wrap" id="drop-zone">
+            <div class="placeholder" id="placeholder" onclick="document.getElementById('file-input').click()">
+                Нажми, чтобы выбрать картинку<br><span style="font-size:0.75rem;opacity:.7">(или перетащи файл сюда)</span>
+            </div>
+            <canvas id="canvas" class="hidden"></canvas>
+        </div>
+
+        <div class="row">
+            <input type="file" id="file-input" accept="image/*" class="hidden">
+            <button class="btn sec" type="button" onclick="document.getElementById('file-input').click()">Выбрать фото</button>
+            <button class="btn" type="button" id="download-btn" onclick="downloadMeme()">Скачать PNG</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div>
+            <label>Расположение текста</label>
+            <div class="modes" id="modes">
+                <button type="button" class="mode-btn active" data-mode="top">Вверх</button>
+                <button type="button" class="mode-btn" data-mode="bottom">Вниз</button>
+                <button type="button" class="mode-btn" data-mode="center">В центр</button>
+                <button type="button" class="mode-btn" data-mode="both">Вверх + Вниз</button>
+            </div>
+        </div>
+
+        <div id="box-primary">
+            <label id="lbl-primary">Текст сверху</label>
+            <input type="text" id="text-1" placeholder="Введи текст в стиле Genshin..." oninput="draw()">
+        </div>
+
+        <div id="box-secondary" class="hidden">
+            <label>Текст снизу</label>
+            <input type="text" id="text-2" placeholder="Нижний текст..." oninput="draw()">
+        </div>
+
+        <div class="grid-2">
+            <div>
+                <label>Размер шрифта: <span id="size-val">42</span>px</label>
+                <input type="range" id="font-size" min="18" max="110" value="42" oninput="document.getElementById('size-val').textContent=this.value;draw()">
+            </div>
+            <div>
+                <label>Толщина обводки: <span id="stroke-val">5</span>px</label>
+                <input type="range" id="stroke-width" min="0" max="14" value="5" oninput="document.getElementById('stroke-val').textContent=this.value;draw()">
+            </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between">
+            <div class="row">
+                <input type="color" id="fill-color" value="#f7e7c4" oninput="draw()">
+                <span style="font-size:0.75rem;color:var(--muted)">Цвет текста</span>
+            </div>
+            <div class="row">
+                <input type="color" id="stroke-color" value="#1a1510" oninput="draw()">
+                <span style="font-size:0.75rem;color:var(--muted)">Обводка</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const fileInput = document.getElementById('file-input');
+        let img = null;
+        let mode = 'top';
+
+        // По умолчанию создаём стартовый холст, чтобы можно было сразу тестить шрифт даже без фото
+        function initDefaultCanvas() {
+            canvas.width = 800;
+            canvas.height = 600;
+            draw();
+        }
+
+        fileInput.addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            loadImageFile(file);
+        });
+
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', e => e.preventDefault());
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            if (e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+        });
+
+        function loadImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const loaded = new Image();
+                loaded.onload = () => {
+                    img = loaded;
+                    canvas.width = img.naturalWidth || img.width;
+                    canvas.height = img.naturalHeight || img.height;
+                    document.getElementById('placeholder').classList.add('hidden');
+                    canvas.classList.remove('hidden');
+                    draw();
+                };
+                loaded.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('modes').addEventListener('click', e => {
+            const btn = e.target.closest('.mode-btn');
+            if (!btn) return;
+            mode = btn.dataset.mode;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+
+            const lbl1 = document.getElementById('lbl-primary');
+            const box2 = document.getElementById('box-secondary');
+
+            if (mode === 'top') {
+                lbl1.textContent = 'Текст сверху';
+                box2.classList.add('hidden');
+            } else if (mode === 'bottom') {
+                lbl1.textContent = 'Текст снизу';
+                box2.classList.add('hidden');
+            } else if (mode === 'center') {
+                lbl1.textContent = 'Текст по центру';
+                box2.classList.add('hidden');
+            } else {
+                lbl1.textContent = 'Текст сверху';
+                box2.classList.remove('hidden');
+            }
+            draw();
+        });
+
+        function wrapLines(text, maxWidth) {
+            const words = text.split(/\s+/);
+            const lines = [];
+            let current = '';
+            for (const w of words) {
+                const test = current ? current + ' ' + w : w;
+                if (ctx.measureText(test).width > maxWidth && current) {
+                    lines.push(current);
+                    current = w;
+                } else {
+                    current = test;
+                }
+            }
+            if (current) lines.push(current);
+            return lines;
+        }
+
+        function drawTextBlock(text, position, fontSize, strokeW) {
+            if (!text.trim()) return;
+            const scale = canvas.width / 600;
+            const px = Math.round(fontSize * scale);
+            const sw = Math.round(strokeW * scale);
+            const lineHeight = px * 1.18;
+            const pad = Math.round(24 * scale);
+
+            // Шрифт в стиле Genshin Impact (Cinzel для латиницы + Philosopher для кириллицы)
+            ctx.font = `700 ${px}px "Cinzel", "Philosopher", Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.lineJoin = 'round';
+            ctx.miterLimit = 2;
+
+            const lines = wrapLines(text, canvas.width - pad * 2);
+            const blockHeight = lines.length * lineHeight;
+
+            let startY;
+            if (position === 'top') {
+                ctx.textBaseline = 'top';
+                startY = pad;
+            } else if (position === 'bottom') {
+                ctx.textBaseline = 'top';
+                startY = canvas.height - pad - blockHeight;
+            } else {
+                ctx.textBaseline = 'top';
+                startY = (canvas.height - blockHeight) / 2;
+            }
+
+            lines.forEach((line, i) => {
+                const y = startY + i * lineHeight;
+                if (sw > 0) {
+                    ctx.strokeStyle = document.getElementById('stroke-color').value;
+                    ctx.lineWidth = sw;
+                    ctx.strokeText(line, canvas.width / 2, y);
+                }
+                ctx.fillStyle = document.getElementById('fill-color').value;
+                ctx.fillText(line, canvas.width / 2, y);
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (img) {
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.fillStyle = '#131a2a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            const t1 = document.getElementById('text-1').value;
+            const t2 = document.getElementById('text-2').value;
+            const size = Number(document.getElementById('font-size').value);
+            const stroke = Number(document.getElementById('stroke-width').value);
+
+            if (mode === 'top') drawTextBlock(t1, 'top', size, stroke);
+            else if (mode === 'bottom') drawTextBlock(t1, 'bottom', size, stroke);
+            else if (mode === 'center') drawTextBlock(t1, 'center', size, stroke);
+            else if (mode === 'both') {
+                drawTextBlock(t1, 'top', size, stroke);
+                drawTextBlock(t2, 'bottom', size, stroke);
+            }
+        }
+
+        function downloadMeme() {
+            if (!img) {
+                alert('Сначала выбери картинку!');
+                return;
+            }
+            const link = document.createElement('a');
+            link.download = `meme_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        document.fonts.ready.then(draw);
+        initDefaultCanvas();
+    </script>
+</body>
+</html>
